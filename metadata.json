@@ -1,0 +1,8 @@
+{
+  "name": "OEBox TV",
+  "description": "Cloud media box, file explorer, privacy vault, shared link boxes, and built-in video and music player.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

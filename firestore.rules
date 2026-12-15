@@ -1,0 +1,250 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMediaType(mediaType) {
+      return mediaType in ['FOLDER', 'VIDEO', 'AUDIO', 'IMAGE', 'DOCUMENT'];
+    }
+
+    function isValidMemberList(members) {
+      return members is list && members.size() >= 1 && members.size() <= 50 && members[0] is string;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             data.email is string && data.email.size() <= 120 &&
+             data.storageUsedBytes is int && data.storageUsedBytes >= 0 &&
+             data.storageQuotaBytes is int && data.storageQuotaBytes > 0 &&
+             data.seeded is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCloudItem(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.parentId is string && data.parentId.size() >= 1 && data.parentId.size() <= 128 &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+             data.mediaType is string && isValidMediaType(data.mediaType) &&
+             data.mimeType is string && data.mimeType.size() <= 80 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 &&
+             data.streamUrl is string && data.streamUrl.size() <= 1000 &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000 &&
+             data.durationMs is int && data.durationMs >= 0 &&
+             data.lastPositionMs is int && data.lastPositionMs >= 0 &&
+             data.favorite is bool &&
+             data.vaulted is bool &&
+             data.offlineCached is bool &&
+             data.lastOpenedAtMs is int && data.lastOpenedAtMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSharedBox(data) {
+      return data.shareCode is string && data.shareCode.size() >= 4 && data.shareCode.size() <= 32 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.description is string && data.description.size() <= 400 &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 80 &&
+             data.publicBox is bool &&
+             isValidMemberList(data.memberUids) &&
+             data.itemCount is int && data.itemCount >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSharedBoxItem(data, boxId) {
+      return data.boxId is string && data.boxId == boxId &&
+             data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             data.publicBox is bool &&
+             isValidMemberList(data.memberUids) &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+             data.mediaType is string && isValidMediaType(data.mediaType) &&
+             data.mimeType is string && data.mimeType.size() <= 80 &&
+             data.sizeBytes is int && data.sizeBytes >= 0 &&
+             data.streamUrl is string && data.streamUrl.size() <= 1000 &&
+             data.thumbnailUrl is string && data.thumbnailUrl.size() <= 1000 &&
+             data.durationMs is int && data.durationMs >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBoxComment(data, boxId) {
+      return data.boxId is string && data.boxId == boxId &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 500 &&
+             data.replyToId is string && data.replyToId.size() <= 128 &&
+             data.publicBox is bool &&
+             isValidMemberList(data.memberUids) &&
+             data.likesCount is int && data.likesCount >= 0 &&
+             data.pinned is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'storageUsedBytes', 'storageQuotaBytes', 'seeded', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'storageUsedBytes', 'storageQuotaBytes', 'seeded', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'storageUsedBytes', 'seeded', 'updatedAt']);
+
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /items/{itemId} {
+        allow get: if isOwner(userId) && isValidId(itemId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll(['userId', 'parentId', 'name', 'mediaType', 'mimeType', 'sizeBytes', 'streamUrl', 'thumbnailUrl', 'durationMs', 'lastPositionMs', 'favorite', 'vaulted', 'offlineCached', 'lastOpenedAtMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'parentId', 'name', 'mediaType', 'mimeType', 'sizeBytes', 'streamUrl', 'thumbnailUrl', 'durationMs', 'lastPositionMs', 'favorite', 'vaulted', 'offlineCached', 'lastOpenedAtMs', 'createdAt', 'updatedAt']) &&
+                         isValidCloudItem(incoming(), userId);
+
+        allow update: if isOwner(userId) &&
+                         isValidId(itemId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidCloudItem(incoming(), userId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['parentId', 'name', 'streamUrl', 'thumbnailUrl', 'durationMs', 'lastPositionMs', 'favorite', 'vaulted', 'offlineCached', 'lastOpenedAtMs', 'updatedAt']);
+
+        allow delete: if isOwner(userId) && isValidId(itemId);
+      }
+    }
+
+    match /sharedBoxes/{boxId} {
+      allow get: if isSignedIn() && isValidId(boxId) && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+      allow list: if isSignedIn() && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(boxId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().keys().hasAll(['shareCode', 'title', 'description', 'ownerId', 'ownerName', 'publicBox', 'memberUids', 'itemCount', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['shareCode', 'title', 'description', 'ownerId', 'ownerName', 'publicBox', 'memberUids', 'itemCount', 'createdAt', 'updatedAt']) &&
+                       isValidSharedBox(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(boxId) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().shareCode == existing().shareCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSharedBox(incoming()) && (
+                         (
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'publicBox', 'memberUids', 'itemCount', 'updatedAt'])
+                         ) || (
+                           (existing().publicBox == true || request.auth.uid in existing().memberUids) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(boxId) && existing().ownerId == request.auth.uid;
+
+      match /boxItems/{itemId} {
+        allow get: if isSignedIn() && isValidId(boxId) && isValidId(itemId) && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(boxId) &&
+                         isValidId(itemId) &&
+                         incoming().ownerId == request.auth.uid &&
+                         incoming().keys().hasAll(['boxId', 'ownerId', 'publicBox', 'memberUids', 'name', 'mediaType', 'mimeType', 'sizeBytes', 'streamUrl', 'thumbnailUrl', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['boxId', 'ownerId', 'publicBox', 'memberUids', 'name', 'mediaType', 'mimeType', 'sizeBytes', 'streamUrl', 'thumbnailUrl', 'durationMs', 'createdAt', 'updatedAt']) &&
+                         isValidSharedBoxItem(incoming(), boxId) &&
+                         exists(/databases/$(database)/documents/sharedBoxes/$(boxId)) &&
+                         (
+                           get(/databases/$(database)/documents/sharedBoxes/$(boxId)).data.ownerId == request.auth.uid ||
+                           request.auth.uid in get(/databases/$(database)/documents/sharedBoxes/$(boxId)).data.memberUids
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(boxId) &&
+                         isValidId(itemId) &&
+                         existing().ownerId == request.auth.uid &&
+                         incoming().boxId == existing().boxId &&
+                         incoming().ownerId == existing().ownerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidSharedBoxItem(incoming(), boxId) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['name', 'streamUrl', 'thumbnailUrl', 'memberUids', 'publicBox', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(boxId) && isValidId(itemId) && existing().ownerId == request.auth.uid;
+      }
+
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(boxId) && isValidId(commentId) && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+        allow list: if isSignedIn() && (existing().publicBox == true || request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(boxId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().keys().hasAll(['boxId', 'authorId', 'authorName', 'text', 'replyToId', 'publicBox', 'memberUids', 'likesCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['boxId', 'authorId', 'authorName', 'text', 'replyToId', 'publicBox', 'memberUids', 'likesCount', 'pinned', 'createdAt', 'updatedAt']) &&
+                         isValidBoxComment(incoming(), boxId) &&
+                         exists(/databases/$(database)/documents/sharedBoxes/$(boxId)) &&
+                         (
+                           get(/databases/$(database)/documents/sharedBoxes/$(boxId)).data.publicBox == true ||
+                           request.auth.uid in get(/databases/$(database)/documents/sharedBoxes/$(boxId)).data.memberUids
+                         );
+
+        allow update: if isSignedIn() &&
+                         isValidId(boxId) &&
+                         isValidId(commentId) &&
+                         incoming().boxId == existing().boxId &&
+                         incoming().authorId == existing().authorId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidBoxComment(incoming(), boxId) && (
+                           (
+                             existing().authorId == request.auth.uid &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['text', 'pinned', 'updatedAt'])
+                           ) || (
+                             (existing().publicBox == true || request.auth.uid in existing().memberUids) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['likesCount', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(boxId) && isValidId(commentId) && (
+          existing().authorId == request.auth.uid ||
+          get(/databases/$(database)/documents/sharedBoxes/$(boxId)).data.ownerId == request.auth.uid
+        );
+      }
+    }
+  }
+}

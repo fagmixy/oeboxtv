@@ -1,0 +1,124 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account and ad-free unlocked cloud storage profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Display name shown on TV." },
+        "email": { "type": "string", "description": "Account email address." },
+        "storageUsedBytes": { "type": "integer", "description": "Total used storage in bytes." },
+        "storageQuotaBytes": { "type": "integer", "description": "Total unlocked storage quota in bytes." },
+        "seeded": { "type": "boolean", "description": "Whether starter library was initialized." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "displayName", "storageUsedBytes", "storageQuotaBytes", "seeded", "createdAt", "updatedAt"]
+    },
+    "CloudItem": {
+      "title": "CloudItem",
+      "description": "Cloud folder, video, audio track, image, or document inside a user's OEBox TV library.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "parentId": { "type": "string", "description": "Parent folder ID or 'root'." },
+        "name": { "type": "string", "description": "Display name of the file or folder." },
+        "mediaType": { "type": "string", "enum": ["FOLDER", "VIDEO", "AUDIO", "IMAGE", "DOCUMENT"], "description": "Media category." },
+        "mimeType": { "type": "string", "description": "MIME type string." },
+        "sizeBytes": { "type": "integer", "description": "File size in bytes." },
+        "streamUrl": { "type": "string", "description": "Direct playable/viewable URL." },
+        "thumbnailUrl": { "type": "string", "description": "Poster or artwork URL." },
+        "durationMs": { "type": "integer", "description": "Media duration in milliseconds." },
+        "lastPositionMs": { "type": "integer", "description": "Resume playback position in milliseconds." },
+        "favorite": { "type": "boolean", "description": "Whether item is starred as favorite." },
+        "vaulted": { "type": "boolean", "description": "Whether item is inside Privacy Vault." },
+        "offlineCached": { "type": "boolean", "description": "Whether item is downloaded offline on TV." },
+        "lastOpenedAtMs": { "type": "integer", "description": "Epoch millis of last playback/open for recents." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["userId", "parentId", "name", "mediaType", "mimeType", "sizeBytes", "streamUrl", "thumbnailUrl", "durationMs", "lastPositionMs", "favorite", "vaulted", "offlineCached", "lastOpenedAtMs", "createdAt", "updatedAt"]
+    },
+    "SharedLinkBox": {
+      "title": "SharedLinkBox",
+      "description": "Shareable cloud link box with members and collaborative media items.",
+      "type": "object",
+      "properties": {
+        "shareCode": { "type": "string", "description": "Short join code for the link box." },
+        "title": { "type": "string", "description": "Box title." },
+        "description": { "type": "string", "description": "Box description." },
+        "ownerId": { "type": "string", "description": "Creator Firebase Auth UID." },
+        "ownerName": { "type": "string", "description": "Creator display name." },
+        "publicBox": { "type": "boolean", "description": "Whether discoverable by public link search." },
+        "memberUids": { "type": "array", "description": "Joined member UIDs (max 50)." },
+        "itemCount": { "type": "integer", "description": "Count of items in box." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server creation timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server update timestamp." }
+      },
+      "required": ["shareCode", "title", "description", "ownerId", "ownerName", "publicBox", "memberUids", "itemCount", "createdAt", "updatedAt"]
+    },
+    "SharedBoxItem": {
+      "title": "SharedBoxItem",
+      "description": "Media item inside a shared link box.",
+      "type": "object",
+      "properties": {
+        "boxId": { "type": "string", "description": "Parent shared box ID." },
+        "ownerId": { "type": "string", "description": "Uploader or box owner UID." },
+        "publicBox": { "type": "boolean", "description": "Denormalized public flag from parent box." },
+        "memberUids": { "type": "array", "description": "Denormalized member UIDs from parent box." },
+        "name": { "type": "string", "description": "Media title." },
+        "mediaType": { "type": "string", "enum": ["FOLDER", "VIDEO", "AUDIO", "IMAGE", "DOCUMENT"] },
+        "mimeType": { "type": "string" },
+        "sizeBytes": { "type": "integer" },
+        "streamUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "durationMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["boxId", "ownerId", "publicBox", "memberUids", "name", "mediaType", "mimeType", "sizeBytes", "streamUrl", "thumbnailUrl", "durationMs", "createdAt", "updatedAt"]
+    },
+    "BoxComment": {
+      "title": "BoxComment",
+      "description": "Comment or reply inside a shared link box.",
+      "type": "object",
+      "properties": {
+        "boxId": { "type": "string" },
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "text": { "type": "string" },
+        "replyToId": { "type": "string" },
+        "publicBox": { "type": "boolean" },
+        "memberUids": { "type": "array" },
+        "likesCount": { "type": "integer" },
+        "pinned": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["boxId", "authorId", "authorName", "text", "replyToId", "publicBox", "memberUids", "likesCount", "pinned", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profile document owned by userId."
+    },
+    "/users/{userId}/items/{itemId}": {
+      "schema": { "$ref": "#/entities/CloudItem" },
+      "description": "User's personal cloud files, folders, recents, and vaulted items."
+    },
+    "/sharedBoxes/{boxId}": {
+      "schema": { "$ref": "#/entities/SharedLinkBox" },
+      "description": "Shared link boxes accessible to members or public search."
+    },
+    "/sharedBoxes/{boxId}/boxItems/{itemId}": {
+      "schema": { "$ref": "#/entities/SharedBoxItem" },
+      "description": "Files inside a shared link box."
+    },
+    "/sharedBoxes/{boxId}/comments/{commentId}": {
+      "schema": { "$ref": "#/entities/BoxComment" },
+      "description": "Comments and replies on a shared link box."
+    }
+  }
+}

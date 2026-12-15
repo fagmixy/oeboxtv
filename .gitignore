@@ -4,6 +4,7 @@ build/
 local.properties
 node_modules/
 *.log
+*-debug.log
 *.zip
 *.rar
 *.7z

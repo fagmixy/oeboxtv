@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OEBox TV</string>
+    <string name="tagline_ad_free">مركز الوسائط السحابي للتلفاز بدون إعلانات</string>
+    <string name="sign_in_google">تسجيل الدخول عبر Google</string>
+    <string name="nav_home">ملفاتي</string>
+    <string name="nav_recent">الأخيرة</string>
+    <string name="nav_shared">الروابط المشتركة</string>
+    <string name="nav_transfers">التحميلات</string>
+    <string name="nav_music">الموسيقى</string>
+    <string name="nav_vault">خزنة الخصوصية</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="action_sign_out">تسجيل الخروج</string>
+    <string name="error_generic">حدث خطأ ما، يرجى المحاولة مرة أخرى.</string>
+</resources>
