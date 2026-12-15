@@ -1,0 +1,11 @@
+build/
+.gradle/
+.idea/
+local.properties
+node_modules/
+*.log
+*.zip
+*.rar
+*.7z
+*.mp4
+*.mkv
