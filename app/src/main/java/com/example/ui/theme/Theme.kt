@@ -1,7 +1,11 @@
 package com.example.ui.theme
 
+import androidx.compose.material3.MaterialTheme as MobileMaterialTheme
+import androidx.compose.material3.Typography as MobileTypography
+import androidx.compose.material3.darkColorScheme as mobileDarkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
@@ -14,6 +18,8 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Typography
 import androidx.tv.material3.darkColorScheme
 import com.example.R
+
+val LocalIsTvMode = staticCompositionLocalOf { true }
 
 val CairoFontFamily = FontFamily(
     Font(R.font.cairo, FontWeight.Normal),
@@ -63,6 +69,28 @@ private val OeBoxTvColorScheme = darkColorScheme(
     error = OeBoxPalette.ErrorCoral,
     onError = Color(0xFF3B0A0A),
     border = OeBoxPalette.BorderSubtle
+)
+
+private val OeBoxMobileColorScheme = mobileDarkColorScheme(
+    primary = OeBoxPalette.CyanPrimary,
+    onPrimary = Color(0xFF041B29),
+    primaryContainer = OeBoxPalette.CyanContainer,
+    onPrimaryContainer = Color(0xFFE0F2FE),
+    secondary = OeBoxPalette.VioletSecondary,
+    onSecondary = Color(0xFF1E1042),
+    secondaryContainer = OeBoxPalette.VioletContainer,
+    onSecondaryContainer = Color(0xFFEDE9FE),
+    tertiary = OeBoxPalette.EmeraldTertiary,
+    onTertiary = Color(0xFF052E1E),
+    background = OeBoxPalette.ObsidianBg,
+    onBackground = OeBoxPalette.TextPrimary,
+    surface = OeBoxPalette.SurfaceDark,
+    onSurface = OeBoxPalette.TextPrimary,
+    surfaceVariant = OeBoxPalette.SurfaceVariantDark,
+    onSurfaceVariant = OeBoxPalette.TextSecondary,
+    error = OeBoxPalette.ErrorCoral,
+    onError = Color(0xFF3B0A0A),
+    outline = OeBoxPalette.BorderSubtle
 )
 
 private val OeBoxTvTypography = Typography(
@@ -122,17 +150,53 @@ private val OeBoxTvTypography = Typography(
     )
 )
 
+private val OeBoxMobileTypography = MobileTypography(
+    displayLarge = OeBoxTvTypography.displayLarge,
+    headlineLarge = TextStyle(
+        fontFamily = CairoFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 26.sp,
+        lineHeight = 34.sp
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = CairoFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = 21.sp,
+        lineHeight = 28.sp
+    ),
+    titleLarge = OeBoxTvTypography.titleLarge,
+    titleMedium = TextStyle(
+        fontFamily = CairoFontFamily,
+        fontWeight = FontWeight.Medium,
+        fontSize = 16.sp,
+        lineHeight = 22.sp
+    ),
+    bodyLarge = OeBoxTvTypography.bodyLarge,
+    bodyMedium = OeBoxTvTypography.bodyMedium,
+    labelLarge = OeBoxTvTypography.labelLarge,
+    labelMedium = OeBoxTvTypography.labelMedium
+)
+
 @Composable
 fun OeBoxTvTheme(
     isArabic: Boolean = true,
+    isTv: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val direction = if (isArabic) LayoutDirection.Rtl else LayoutDirection.Ltr
-    CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        MaterialTheme(
-            colorScheme = OeBoxTvColorScheme,
-            typography = OeBoxTvTypography,
-            content = content
-        )
+    CompositionLocalProvider(
+        LocalLayoutDirection provides direction,
+        LocalIsTvMode provides isTv
+    ) {
+        MobileMaterialTheme(
+            colorScheme = OeBoxMobileColorScheme,
+            typography = OeBoxMobileTypography
+        ) {
+            MaterialTheme(
+                colorScheme = OeBoxTvColorScheme,
+                typography = OeBoxTvTypography,
+                content = content
+            )
+        }
     }
 }

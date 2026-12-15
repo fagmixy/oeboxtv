@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,9 +42,11 @@ import com.example.data.preferences.TvSettingsState
 import com.example.ui.components.ImageAndDocumentViewerDialog
 import com.example.ui.components.TvFileCard
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 import com.example.ui.viewmodel.UiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RecentOfflineScreen(
     itemsState: UiState<List<CloudItem>>,
@@ -53,6 +57,7 @@ fun RecentOfflineScreen(
     onToggleHideRecent: (Boolean) -> Unit,
     onClearRecent: (List<CloudItem>) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     var viewerItem by remember { mutableStateOf<CloudItem?>(null) }
 
     val allItems = (itemsState as? UiState.Success)?.data.orEmpty().filter { !it.vaulted }
@@ -66,52 +71,100 @@ fun RecentOfflineScreen(
         allItems.filter { it.resolvedType == MediaType.AUDIO }
     }
 
+    val cardWidth = if (isTv) 260.dp else 196.dp
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
+            .padding(horizontal = if (isTv) 32.dp else 16.dp, vertical = if (isTv) 20.dp else 12.dp),
         contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(if (isTv) 20.dp else 14.dp)
     ) {
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = strings.recentTitle,
-                    style = MaterialTheme.typography.headlineLarge,
-                    color = OeBoxPalette.TextPrimary
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(
-                        onClick = { onToggleHideRecent(!settings.recentHidden) },
-                        modifier = Modifier.testTag("recent_hide_toggle"),
-                        colors = ButtonDefaults.colors(
-                            containerColor = OeBoxPalette.SurfaceVariantDark,
-                            contentColor = OeBoxPalette.TextPrimary
-                        )
-                    ) {
-                        Icon(
-                            imageVector = if (settings.recentHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
-                            contentDescription = strings.recentHideToggle
-                        )
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.recentHideToggle)
+            if (isTv) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = strings.recentTitle,
+                        style = MaterialTheme.typography.headlineLarge,
+                        color = OeBoxPalette.TextPrimary
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Button(
+                            onClick = { onToggleHideRecent(!settings.recentHidden) },
+                            modifier = Modifier.testTag("recent_hide_toggle"),
+                            colors = ButtonDefaults.colors(
+                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                contentColor = OeBoxPalette.TextPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (settings.recentHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = strings.recentHideToggle
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(strings.recentHideToggle)
+                        }
+                        Button(
+                            onClick = { onClearRecent(recents) },
+                            enabled = recents.isNotEmpty(),
+                            modifier = Modifier.testTag("recent_clear_button"),
+                            colors = ButtonDefaults.colors(
+                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                contentColor = OeBoxPalette.ErrorCoral
+                            )
+                        ) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = strings.recentClearAll)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(strings.recentClearAll)
+                        }
                     }
-                    Button(
-                        onClick = { onClearRecent(recents) },
-                        enabled = recents.isNotEmpty(),
-                        modifier = Modifier.testTag("recent_clear_button"),
-                        colors = ButtonDefaults.colors(
-                            containerColor = OeBoxPalette.SurfaceVariantDark,
-                            contentColor = OeBoxPalette.ErrorCoral
-                        )
+                }
+            } else {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = strings.recentTitle,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OeBoxPalette.TextPrimary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.DeleteSweep, contentDescription = strings.recentClearAll)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text(strings.recentClearAll)
+                        Button(
+                            onClick = { onToggleHideRecent(!settings.recentHidden) },
+                            modifier = Modifier.testTag("recent_hide_toggle"),
+                            colors = ButtonDefaults.colors(
+                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                contentColor = OeBoxPalette.TextPrimary
+                            )
+                        ) {
+                            Icon(
+                                imageVector = if (settings.recentHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                contentDescription = strings.recentHideToggle
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(strings.recentHideToggle)
+                        }
+                        Button(
+                            onClick = { onClearRecent(recents) },
+                            enabled = recents.isNotEmpty(),
+                            modifier = Modifier.testTag("recent_clear_button"),
+                            colors = ButtonDefaults.colors(
+                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                contentColor = OeBoxPalette.ErrorCoral
+                            )
+                        ) {
+                            Icon(Icons.Default.DeleteSweep, contentDescription = strings.recentClearAll)
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(strings.recentClearAll)
+                        }
                     }
                 }
             }
@@ -149,11 +202,11 @@ fun RecentOfflineScreen(
             }
         } else {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(recents, key = { it.id }) { item ->
                         TvFileCard(
                             item = item,
-                            modifier = Modifier.width(260.dp),
+                            modifier = Modifier.width(cardWidth),
                             onClick = {
                                 when (item.resolvedType) {
                                     MediaType.VIDEO -> onPlayVideo(item)
@@ -200,11 +253,11 @@ fun RecentOfflineScreen(
             }
         } else {
             item {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     items(offlineItems, key = { it.id }) { item ->
                         TvFileCard(
                             item = item,
-                            modifier = Modifier.width(260.dp),
+                            modifier = Modifier.width(cardWidth),
                             onClick = {
                                 when (item.resolvedType) {
                                     MediaType.VIDEO -> onPlayVideo(item)

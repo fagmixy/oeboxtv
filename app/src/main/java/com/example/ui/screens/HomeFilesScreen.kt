@@ -1,17 +1,21 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -75,10 +79,11 @@ import com.example.ui.components.TextInputTvDialog
 import com.example.ui.components.TvFileCard
 import com.example.ui.components.TvFileListRow
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 import com.example.ui.viewmodel.UiState
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun HomeFilesScreen(
     itemsState: UiState<List<CloudItem>>,
@@ -99,6 +104,7 @@ fun HomeFilesScreen(
     onSetViewMode: (ViewMode) -> Unit,
     onSetSort: (SortField, SortDirection) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     var currentFolderId by remember { mutableStateOf("root") }
     var currentFolderName by remember { mutableStateOf<String?>(null) }
     var searchQuery by remember { mutableStateOf("") }
@@ -110,11 +116,16 @@ fun HomeFilesScreen(
     var renameTarget by remember { mutableStateOf<CloudItem?>(null) }
     var viewerItem by remember { mutableStateOf<CloudItem?>(null) }
 
+    BackHandler(enabled = currentFolderId != "root") {
+        currentFolderId = "root"
+        currentFolderName = null
+    }
+
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = if (isTv) 32.dp else 16.dp, vertical = if (isTv) 20.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTv) 16.dp else 12.dp)
     ) {
         when (itemsState) {
             UiState.Loading -> {
@@ -154,7 +165,7 @@ fun HomeFilesScreen(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(175.dp)
+                            .then(if (isTv) Modifier.height(175.dp) else Modifier.heightIn(min = 152.dp))
                             .clip(RoundedCornerShape(20.dp))
                             .background(OeBoxPalette.SurfaceDark)
                     ) {
@@ -162,45 +173,115 @@ fun HomeFilesScreen(
                             painter = painterResource(id = R.drawable.img_hero_cinema),
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize().alpha(0.55f)
+                            modifier = Modifier.matchParentSize().alpha(0.55f)
                         )
                         Box(
                             modifier = Modifier
-                                .fillMaxSize()
+                                .matchParentSize()
                                 .background(
                                     Brush.horizontalGradient(
                                         listOf(
                                             OeBoxPalette.ObsidianBg.copy(alpha = 0.94f),
-                                            OeBoxPalette.ObsidianBg.copy(alpha = 0.45f)
+                                            OeBoxPalette.ObsidianBg.copy(alpha = 0.55f)
                                         )
                                     )
                                 )
                         )
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(horizontal = 28.dp, vertical = 18.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
+                        if (isTv) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(horizontal = 28.dp, vertical = 18.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Verified,
+                                            contentDescription = null,
+                                            tint = OeBoxPalette.EmeraldTertiary,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Text(
+                                            text = strings.adFreeBadge,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = OeBoxPalette.EmeraldTertiary
+                                        )
+                                    }
+                                    Text(
+                                        text = spotlightVideo?.name ?: strings.heroTitle,
+                                        style = MaterialTheme.typography.headlineMedium,
+                                        color = OeBoxPalette.TextPrimary,
+                                        maxLines = 1
+                                    )
+                                    Text(
+                                        text = strings.heroSubtitle,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = OeBoxPalette.TextSecondary,
+                                        maxLines = 2
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(20.dp))
+                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (spotlightVideo != null) {
+                                        Button(
+                                            onClick = { onPlayVideo(spotlightVideo) },
+                                            modifier = Modifier.testTag("hero_play_button"),
+                                            colors = ButtonDefaults.colors(
+                                                containerColor = OeBoxPalette.CyanPrimary,
+                                                contentColor = Color(0xFF041B29),
+                                                focusedContainerColor = Color.White,
+                                                focusedContentColor = Color(0xFF041B29)
+                                            )
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = strings.heroPlayNow)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(strings.heroPlayNow)
+                                        }
+                                    }
+                                    Button(
+                                        onClick = { showAddUrlDialog = true },
+                                        modifier = Modifier.testTag("hero_add_url_button"),
+                                        colors = ButtonDefaults.colors(
+                                            containerColor = OeBoxPalette.SurfaceVariantDark,
+                                            contentColor = OeBoxPalette.TextPrimary
+                                        )
+                                    ) {
+                                        Icon(Icons.Default.AddLink, contentDescription = strings.heroAddLink)
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(strings.heroAddLink)
+                                    }
+                                }
+                            }
+                        } else {
                             Column(
-                                modifier = Modifier.weight(1f),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Icon(
                                         Icons.Default.Verified,
                                         contentDescription = null,
                                         tint = OeBoxPalette.EmeraldTertiary,
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                     Text(
                                         text = strings.adFreeBadge,
                                         style = MaterialTheme.typography.labelMedium,
-                                        color = OeBoxPalette.EmeraldTertiary
+                                        color = OeBoxPalette.EmeraldTertiary,
+                                        maxLines = 1
                                     )
                                 }
                                 Text(
@@ -215,36 +296,36 @@ fun HomeFilesScreen(
                                     color = OeBoxPalette.TextSecondary,
                                     maxLines = 2
                                 )
-                            }
-                            Spacer(modifier = Modifier.width(20.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (spotlightVideo != null) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (spotlightVideo != null) {
+                                        Button(
+                                            onClick = { onPlayVideo(spotlightVideo) },
+                                            modifier = Modifier.testTag("hero_play_button"),
+                                            colors = ButtonDefaults.colors(
+                                                containerColor = OeBoxPalette.CyanPrimary,
+                                                contentColor = Color(0xFF041B29)
+                                            )
+                                        ) {
+                                            Icon(Icons.Default.PlayArrow, contentDescription = strings.heroPlayNow)
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(strings.heroPlayNow)
+                                        }
+                                    }
                                     Button(
-                                        onClick = { onPlayVideo(spotlightVideo) },
-                                        modifier = Modifier.testTag("hero_play_button"),
+                                        onClick = { showAddUrlDialog = true },
+                                        modifier = Modifier.testTag("hero_add_url_button"),
                                         colors = ButtonDefaults.colors(
-                                            containerColor = OeBoxPalette.CyanPrimary,
-                                            contentColor = Color(0xFF041B29),
-                                            focusedContainerColor = Color.White,
-                                            focusedContentColor = Color(0xFF041B29)
+                                            containerColor = OeBoxPalette.SurfaceVariantDark,
+                                            contentColor = OeBoxPalette.TextPrimary
                                         )
                                     ) {
-                                        Icon(Icons.Default.PlayArrow, contentDescription = strings.heroPlayNow)
+                                        Icon(Icons.Default.AddLink, contentDescription = strings.heroAddLink)
                                         Spacer(modifier = Modifier.width(6.dp))
-                                        Text(strings.heroPlayNow)
+                                        Text(strings.heroAddLink)
                                     }
-                                }
-                                Button(
-                                    onClick = { showAddUrlDialog = true },
-                                    modifier = Modifier.testTag("hero_add_url_button"),
-                                    colors = ButtonDefaults.colors(
-                                        containerColor = OeBoxPalette.SurfaceVariantDark,
-                                        contentColor = OeBoxPalette.TextPrimary
-                                    )
-                                ) {
-                                    Icon(Icons.Default.AddLink, contentDescription = strings.heroAddLink)
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(strings.heroAddLink)
                                 }
                             }
                         }
@@ -371,35 +452,66 @@ fun HomeFilesScreen(
                 }
 
                 // Folder Title + Search Box
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = currentFolderName ?: strings.myFilesTitle,
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = OeBoxPalette.TextPrimary,
-                        modifier = Modifier.weight(1f)
-                    )
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        placeholder = { androidx.compose.material3.Text(strings.searchPlaceholder) },
-                        leadingIcon = {
-                            androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null, tint = OeBoxPalette.TextSecondary)
-                        },
-                        singleLine = true,
-                        modifier = Modifier
-                            .width(300.dp)
-                            .testTag("files_search_input"),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = OeBoxPalette.TextPrimary,
-                            unfocusedTextColor = OeBoxPalette.TextPrimary,
-                            focusedBorderColor = OeBoxPalette.CyanPrimary,
-                            unfocusedBorderColor = OeBoxPalette.BorderSubtle
+                if (isTv) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = currentFolderName ?: strings.myFilesTitle,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = OeBoxPalette.TextPrimary,
+                            modifier = Modifier.weight(1f)
                         )
-                    )
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { androidx.compose.material3.Text(strings.searchPlaceholder) },
+                            leadingIcon = {
+                                androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null, tint = OeBoxPalette.TextSecondary)
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .width(300.dp)
+                                .testTag("files_search_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = OeBoxPalette.TextPrimary,
+                                unfocusedTextColor = OeBoxPalette.TextPrimary,
+                                focusedBorderColor = OeBoxPalette.CyanPrimary,
+                                unfocusedBorderColor = OeBoxPalette.BorderSubtle
+                            )
+                        )
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = currentFolderName ?: strings.myFilesTitle,
+                            style = MaterialTheme.typography.headlineMedium,
+                            color = OeBoxPalette.TextPrimary
+                        )
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { androidx.compose.material3.Text(strings.searchPlaceholder) },
+                            leadingIcon = {
+                                androidx.compose.material3.Icon(Icons.Default.Search, contentDescription = null, tint = OeBoxPalette.TextSecondary)
+                            },
+                            singleLine = true,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("files_search_input"),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = OeBoxPalette.TextPrimary,
+                                unfocusedTextColor = OeBoxPalette.TextPrimary,
+                                focusedBorderColor = OeBoxPalette.CyanPrimary,
+                                unfocusedBorderColor = OeBoxPalette.BorderSubtle
+                            )
+                        )
+                    }
                 }
 
                 val filtered = remember(allVisible, currentFolderId, searchQuery, favoritesOnly, settings.sortField, settings.sortDirection) {
@@ -433,10 +545,10 @@ fun HomeFilesScreen(
                     }
                 } else if (settings.viewMode == ViewMode.GRID) {
                     LazyVerticalGrid(
-                        columns = GridCells.Adaptive(minSize = 215.dp),
-                        contentPadding = PaddingValues(bottom = 32.dp),
-                        verticalArrangement = Arrangement.spacedBy(16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        columns = GridCells.Adaptive(minSize = if (isTv) 215.dp else 156.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
                         items(filtered, key = { it.id }) { item ->
@@ -453,13 +565,14 @@ fun HomeFilesScreen(
                                         MediaType.IMAGE, MediaType.DOCUMENT -> viewerItem = item
                                     }
                                 },
-                                onLongClick = { contextItem = item }
+                                onLongClick = { contextItem = item },
+                                onMoreClick = if (!isTv) ({ contextItem = item }) else null
                             )
                         }
                     }
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 32.dp),
+                        contentPadding = PaddingValues(bottom = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
@@ -477,7 +590,8 @@ fun HomeFilesScreen(
                                         MediaType.IMAGE, MediaType.DOCUMENT -> viewerItem = item
                                     }
                                 },
-                                onLongClick = { contextItem = item }
+                                onLongClick = { contextItem = item },
+                                onMoreClick = if (!isTv) ({ contextItem = item }) else null
                             )
                         }
                     }

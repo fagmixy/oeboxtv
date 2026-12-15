@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.example.data.model.InterfaceMode
 import com.example.data.model.SortDirection
 import com.example.data.model.SortField
 import com.example.data.model.ViewMode
@@ -27,7 +28,8 @@ data class TvSettingsState(
     val subtitleIso: String = "ar",
     val recentHidden: Boolean = false,
     val defaultPlaybackSpeed: Float = 1.0f,
-    val hasVaultPin: Boolean = false
+    val hasVaultPin: Boolean = false,
+    val interfaceMode: InterfaceMode = InterfaceMode.AUTO
 )
 
 class TvPreferencesStore(private val context: Context) {
@@ -42,6 +44,7 @@ class TvPreferencesStore(private val context: Context) {
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val VAULT_PIN_HASH = stringPreferencesKey("vault_pin_hash")
         val VAULT_PIN_SALT = stringPreferencesKey("vault_pin_salt")
+        val INTERFACE_MODE = stringPreferencesKey("interface_mode")
     }
 
     val settingsFlow: Flow<TvSettingsState> = context.tvPrefsDataStore.data.map { prefs ->
@@ -53,7 +56,8 @@ class TvPreferencesStore(private val context: Context) {
             subtitleIso = prefs[Keys.SUBTITLE_ISO] ?: "ar",
             recentHidden = prefs[Keys.RECENT_HIDDEN] ?: false,
             defaultPlaybackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
-            hasVaultPin = !prefs[Keys.VAULT_PIN_HASH].isNullOrBlank()
+            hasVaultPin = !prefs[Keys.VAULT_PIN_HASH].isNullOrBlank(),
+            interfaceMode = enumValues<InterfaceMode>().firstOrNull { it.name == prefs[Keys.INTERFACE_MODE] } ?: InterfaceMode.AUTO
         )
     }
 
@@ -82,6 +86,10 @@ class TvPreferencesStore(private val context: Context) {
 
     suspend fun setPlaybackSpeed(speed: Float) {
         context.tvPrefsDataStore.edit { it[Keys.PLAYBACK_SPEED] = speed }
+    }
+
+    suspend fun setInterfaceMode(mode: InterfaceMode) {
+        context.tvPrefsDataStore.edit { it[Keys.INTERFACE_MODE] = mode.name }
     }
 
     suspend fun setVaultPin(pin: String) {

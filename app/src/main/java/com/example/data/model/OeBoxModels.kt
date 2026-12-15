@@ -21,6 +21,7 @@ enum class SortDirection { ASC, DESC }
 enum class ViewMode { GRID, LIST }
 enum class LoopMode { REPEAT_ALL, REPEAT_ONE, SHUFFLE }
 enum class TransferStatus { QUEUED, DOWNLOADING, PAUSED, COMPLETED, FAILED }
+enum class InterfaceMode { AUTO, TV, PHONE }
 
 @Keep
 @IgnoreExtraProperties

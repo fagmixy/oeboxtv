@@ -38,6 +38,7 @@ import com.example.data.model.TransferStatus
 import com.example.data.model.TransferTask
 import com.example.ui.components.formatBytes
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 
 @Composable
@@ -48,11 +49,12 @@ fun TransfersScreen(
     onResumeOrRetry: (String) -> Unit,
     onRemove: (String) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+            .padding(horizontal = if (isTv) 32.dp else 16.dp, vertical = if (isTv) 20.dp else 12.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Row(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -122,50 +124,97 @@ fun TransfersScreen(
                                 trackColor = OeBoxPalette.SurfaceVariantDark
                             )
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = "${formatBytes(task.downloadedBytes)} / ${formatBytes(task.totalBytes)} • ${task.status.name}" +
-                                        (task.errorMessage?.let { " ($it)" } ?: ""),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = if (task.status == TransferStatus.FAILED) OeBoxPalette.ErrorCoral else OeBoxPalette.TextSecondary
-                                )
+                            val statusText = "${formatBytes(task.downloadedBytes)} / ${formatBytes(task.totalBytes)} • ${task.status.name}" +
+                                (task.errorMessage?.let { " ($it)" } ?: "")
+                            val statusColor = if (task.status == TransferStatus.FAILED) OeBoxPalette.ErrorCoral else OeBoxPalette.TextSecondary
 
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    if (task.status == TransferStatus.DOWNLOADING || task.status == TransferStatus.QUEUED) {
-                                        Button(
-                                            onClick = { onPause(task.id) },
-                                            modifier = Modifier.testTag("transfer_pause_${task.id}")
-                                        ) {
-                                            Icon(Icons.Default.Pause, contentDescription = strings.transferPause)
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(strings.transferPause)
+                            if (isTv) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = statusColor,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (task.status == TransferStatus.DOWNLOADING || task.status == TransferStatus.QUEUED) {
+                                            Button(
+                                                onClick = { onPause(task.id) },
+                                                modifier = Modifier.testTag("transfer_pause_${task.id}")
+                                            ) {
+                                                Icon(Icons.Default.Pause, contentDescription = strings.transferPause)
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(strings.transferPause)
+                                            }
+                                        } else if (task.status == TransferStatus.PAUSED || task.status == TransferStatus.FAILED) {
+                                            Button(
+                                                onClick = { onResumeOrRetry(task.id) },
+                                                modifier = Modifier.testTag("transfer_resume_${task.id}")
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (task.status == TransferStatus.FAILED) Icons.Default.Refresh else Icons.Default.PlayArrow,
+                                                    contentDescription = strings.transferResume
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(if (task.status == TransferStatus.FAILED) strings.transferRetry else strings.transferResume)
+                                            }
                                         }
-                                    } else if (task.status == TransferStatus.PAUSED || task.status == TransferStatus.FAILED) {
                                         Button(
-                                            onClick = { onResumeOrRetry(task.id) },
-                                            modifier = Modifier.testTag("transfer_resume_${task.id}")
-                                        ) {
-                                            Icon(
-                                                imageVector = if (task.status == TransferStatus.FAILED) Icons.Default.Refresh else Icons.Default.PlayArrow,
-                                                contentDescription = strings.transferResume
+                                            onClick = { onRemove(task.id) },
+                                            modifier = Modifier.testTag("transfer_remove_${task.id}"),
+                                            colors = ButtonDefaults.colors(
+                                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                                contentColor = OeBoxPalette.ErrorCoral
                                             )
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text(if (task.status == TransferStatus.FAILED) strings.transferRetry else strings.transferResume)
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = strings.transferDelete)
                                         }
                                     }
-                                    Button(
-                                        onClick = { onRemove(task.id) },
-                                        modifier = Modifier.testTag("transfer_remove_${task.id}"),
-                                        colors = ButtonDefaults.colors(
-                                            containerColor = OeBoxPalette.SurfaceVariantDark,
-                                            contentColor = OeBoxPalette.ErrorCoral
-                                        )
-                                    ) {
-                                        Icon(Icons.Default.Delete, contentDescription = strings.transferDelete)
+                                }
+                            } else {
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text(
+                                        text = statusText,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = statusColor
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        if (task.status == TransferStatus.DOWNLOADING || task.status == TransferStatus.QUEUED) {
+                                            Button(
+                                                onClick = { onPause(task.id) },
+                                                modifier = Modifier.testTag("transfer_pause_${task.id}")
+                                            ) {
+                                                Icon(Icons.Default.Pause, contentDescription = strings.transferPause)
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(strings.transferPause)
+                                            }
+                                        } else if (task.status == TransferStatus.PAUSED || task.status == TransferStatus.FAILED) {
+                                            Button(
+                                                onClick = { onResumeOrRetry(task.id) },
+                                                modifier = Modifier.testTag("transfer_resume_${task.id}")
+                                            ) {
+                                                Icon(
+                                                    imageVector = if (task.status == TransferStatus.FAILED) Icons.Default.Refresh else Icons.Default.PlayArrow,
+                                                    contentDescription = strings.transferResume
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text(if (task.status == TransferStatus.FAILED) strings.transferRetry else strings.transferResume)
+                                            }
+                                        }
+                                        Button(
+                                            onClick = { onRemove(task.id) },
+                                            modifier = Modifier.testTag("transfer_remove_${task.id}"),
+                                            colors = ButtonDefaults.colors(
+                                                containerColor = OeBoxPalette.SurfaceVariantDark,
+                                                contentColor = OeBoxPalette.ErrorCoral
+                                            )
+                                        ) {
+                                            Icon(Icons.Default.Delete, contentDescription = strings.transferDelete)
+                                        }
                                     }
                                 }
                             }

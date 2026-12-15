@@ -2,6 +2,8 @@ package com.example.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -17,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Speed
@@ -38,14 +41,16 @@ import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
+import com.example.data.model.InterfaceMode
 import com.example.data.model.SubtitleLanguage
 import com.example.data.model.UserProfile
 import com.example.data.preferences.TvSettingsState
 import com.example.ui.components.formatBytes
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 
-@OptIn(ExperimentalTvMaterial3Api::class)
+@OptIn(ExperimentalTvMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     profile: UserProfile?,
@@ -54,19 +59,26 @@ fun SettingsScreen(
     subtitleLanguages: List<SubtitleLanguage>,
     strings: TvStrings,
     onSetLanguage: (String) -> Unit,
+    onSetInterfaceMode: (InterfaceMode) -> Unit,
     onSetSubtitleIso: (String) -> Unit,
     onSetPlaybackSpeed: (Float) -> Unit,
     onSignOut: () -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
+    val horizontalPad = if (isTv) 32.dp else 16.dp
+    val cardPad = if (isTv) 22.dp else 16.dp
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 32.dp, vertical = 20.dp),
+            .padding(horizontal = horizontalPad, vertical = if (isTv) 20.dp else 12.dp),
         contentPadding = PaddingValues(bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        item {
-            Text(strings.settingsTitle, style = MaterialTheme.typography.headlineLarge, color = OeBoxPalette.TextPrimary)
+        if (isTv) {
+            item {
+                Text(strings.settingsTitle, style = MaterialTheme.typography.headlineLarge, color = OeBoxPalette.TextPrimary)
+            }
         }
 
         // Account & Sign Out
@@ -76,30 +88,76 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(22.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Person, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
-                        Column {
-                            Text(strings.settingsAccount, style = MaterialTheme.typography.labelLarge, color = OeBoxPalette.TextSecondary)
-                            Text(profile?.displayName?.ifBlank { "OEBox TV" } ?: "OEBox TV", style = MaterialTheme.typography.titleLarge, color = OeBoxPalette.TextPrimary)
-                            Text(userEmail, style = MaterialTheme.typography.bodyMedium, color = OeBoxPalette.TextSecondary)
-                        }
-                    }
-                    Button(
-                        onClick = onSignOut,
-                        modifier = Modifier.testTag("settings_sign_out_button"),
-                        colors = ButtonDefaults.colors(
-                            containerColor = OeBoxPalette.ErrorCoral,
-                            contentColor = Color(0xFF3B0A0A)
-                        )
+                if (isTv) {
+                    Row(
+                        modifier = Modifier.padding(cardPad),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = strings.settingsSignOut)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(strings.settingsSignOut)
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
+                            Column {
+                                Text(strings.settingsAccount, style = MaterialTheme.typography.labelLarge, color = OeBoxPalette.TextSecondary)
+                                Text(profile?.displayName?.ifBlank { "OEBox TV" } ?: "OEBox TV", style = MaterialTheme.typography.titleLarge, color = OeBoxPalette.TextPrimary)
+                                Text(userEmail, style = MaterialTheme.typography.bodyMedium, color = OeBoxPalette.TextSecondary)
+                            }
+                        }
+                        SignOutButton(strings = strings, onSignOut = onSignOut)
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier.padding(cardPad),
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Default.Person, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
+                            Column {
+                                Text(strings.settingsAccount, style = MaterialTheme.typography.labelLarge, color = OeBoxPalette.TextSecondary)
+                                Text(profile?.displayName?.ifBlank { "OEBox TV" } ?: "OEBox TV", style = MaterialTheme.typography.titleLarge, color = OeBoxPalette.TextPrimary)
+                                Text(userEmail, style = MaterialTheme.typography.bodyMedium, color = OeBoxPalette.TextSecondary)
+                            }
+                        }
+                        SignOutButton(
+                            strings = strings,
+                            onSignOut = onSignOut,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                }
+            }
+        }
+
+        // Interface Mode Switcher (Auto / TV / Phone)
+        item {
+            Surface(
+                colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
+                shape = RoundedCornerShape(18.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(cardPad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Default.Devices, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
+                        Text(strings.settingsDisplayMode, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
+                    }
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        FilterChip(
+                            selected = settings.interfaceMode == InterfaceMode.AUTO,
+                            onClick = { onSetInterfaceMode(InterfaceMode.AUTO) },
+                            modifier = Modifier.testTag("settings_mode_auto")
+                        ) { Text(strings.modeAuto) }
+                        FilterChip(
+                            selected = settings.interfaceMode == InterfaceMode.TV,
+                            onClick = { onSetInterfaceMode(InterfaceMode.TV) },
+                            modifier = Modifier.testTag("settings_mode_tv")
+                        ) { Text(strings.modeTv) }
+                        FilterChip(
+                            selected = settings.interfaceMode == InterfaceMode.PHONE,
+                            onClick = { onSetInterfaceMode(InterfaceMode.PHONE) },
+                            modifier = Modifier.testTag("settings_mode_phone")
+                        ) { Text(strings.modePhone) }
                     }
                 }
             }
@@ -113,7 +171,7 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(modifier = Modifier.padding(cardPad), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.CloudDone, contentDescription = null, tint = OeBoxPalette.EmeraldTertiary)
                         Text(strings.settingsStorage, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
@@ -136,16 +194,15 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(22.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(modifier = Modifier.padding(cardPad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Language, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
                         Text(strings.settingsLanguage, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         FilterChip(
                             selected = settings.languageCode == "ar",
                             onClick = { onSetLanguage("ar") },
@@ -168,7 +225,7 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(22.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(modifier = Modifier.padding(cardPad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Subtitles, contentDescription = null, tint = OeBoxPalette.VioletSecondary)
                         Text(strings.settingsSubtitleLang, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
@@ -195,16 +252,15 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    modifier = Modifier.padding(22.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
+                Column(modifier = Modifier.padding(cardPad), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Default.Speed, contentDescription = null, tint = OeBoxPalette.CyanPrimary)
                         Text(strings.settingsPlaybackSpeed, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
                         listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f).forEach { speed ->
                             FilterChip(
                                 selected = settings.defaultPlaybackSpeed == speed,
@@ -224,7 +280,7 @@ fun SettingsScreen(
                 shape = RoundedCornerShape(18.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(modifier = Modifier.padding(22.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(modifier = Modifier.padding(cardPad), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Default.Verified, contentDescription = null, tint = OeBoxPalette.EmeraldTertiary)
                     Column {
                         Text(strings.settingsAbout, style = MaterialTheme.typography.titleMedium, color = OeBoxPalette.TextPrimary)
@@ -233,5 +289,25 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun SignOutButton(
+    strings: TvStrings,
+    onSignOut: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onSignOut,
+        modifier = modifier.testTag("settings_sign_out_button"),
+        colors = ButtonDefaults.colors(
+            containerColor = OeBoxPalette.ErrorCoral,
+            contentColor = Color(0xFF3B0A0A)
+        )
+    ) {
+        Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = strings.settingsSignOut)
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(strings.settingsSignOut)
     }
 }

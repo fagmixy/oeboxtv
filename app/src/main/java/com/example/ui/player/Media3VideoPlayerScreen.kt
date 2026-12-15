@@ -1,18 +1,22 @@
 package com.example.ui.player
 
 import androidx.activity.compose.BackHandler
-import androidx.annotation.OptIn
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,6 +51,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackParameters
@@ -64,13 +69,15 @@ import androidx.tv.material3.Text
 import com.example.data.model.CloudItem
 import com.example.ui.components.formatDuration
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
-@OptIn(UnstableApi::class)
+@androidx.annotation.OptIn(UnstableApi::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Media3VideoPlayerScreen(
     item: CloudItem,
@@ -80,6 +87,7 @@ fun Media3VideoPlayerScreen(
     strings: TvStrings,
     onExit: (lastPositionMs: Long) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val exoPlayer = remember(context) { ExoPlayer.Builder(context).build() }
@@ -93,6 +101,7 @@ fun Media3VideoPlayerScreen(
     var autoHideJob by remember { mutableStateOf<Job?>(null) }
 
     val playerFocus = remember { FocusRequester() }
+    val tapInteractionSource = remember { MutableInteractionSource() }
 
     fun scheduleAutoHide() {
         autoHideJob?.cancel()
@@ -128,7 +137,9 @@ fun Media3VideoPlayerScreen(
     }
 
     LaunchedEffect(playableUri) {
-        playerFocus.requestFocus()
+        if (isTv) {
+            playerFocus.requestFocus()
+        }
         scheduleAutoHide()
         val mediaItem = MediaItem.fromUri(playableUri)
         exoPlayer.setMediaItem(mediaItem)
@@ -152,6 +163,13 @@ fun Media3VideoPlayerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(Color.Black)
+            .clickable(
+                interactionSource = tapInteractionSource,
+                indication = null
+            ) {
+                showControls = !showControls
+                if (showControls) scheduleAutoHide() else autoHideJob?.cancel()
+            }
             .focusRequester(playerFocus)
             .focusable()
             .onPreviewKeyEvent { event ->
@@ -226,7 +244,8 @@ fun Media3VideoPlayerScreen(
                             )
                         )
                     )
-                    .padding(horizontal = 48.dp, vertical = 32.dp)
+                    .then(if (isTv) Modifier else Modifier.safeDrawingPadding())
+                    .padding(horizontal = if (isTv) 48.dp else 16.dp, vertical = if (isTv) 32.dp else 16.dp)
             ) {
                 // Top Info Bar
                 Row(
@@ -234,38 +253,52 @@ fun Media3VideoPlayerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.weight(1f),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Button(
                             onClick = { onExit(exoPlayer.currentPosition.coerceAtLeast(0L)) },
                             modifier = Modifier.testTag("player_exit_button")
                         ) {
                             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = strings.playerBack)
-                            Spacer(modifier = Modifier.width(6.dp))
-                            Text(strings.playerBack)
+                            if (isTv) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(strings.playerBack)
+                            }
                         }
-                        Column {
-                            Text(item.name, style = MaterialTheme.typography.titleLarge, color = OeBoxPalette.TextPrimary)
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = item.name,
+                                style = MaterialTheme.typography.titleLarge,
+                                color = OeBoxPalette.TextPrimary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(strings.playerTrackInfo, style = MaterialTheme.typography.labelMedium, color = OeBoxPalette.CyanPrimary)
                         }
                     }
 
-                    Surface(
-                        colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.CyanContainer),
-                        shape = RoundedCornerShape(10.dp)
-                    ) {
-                        Text(
-                            text = "AD-FREE STREAM",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = OeBoxPalette.CyanPrimary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                        )
+                    if (isTv) {
+                        Surface(
+                            colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.CyanContainer),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = "AD-FREE STREAM",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = OeBoxPalette.CyanPrimary,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
 
                 // Bottom Transport Bar
                 Column(
                     modifier = Modifier.fillMaxWidth().align(Alignment.BottomCenter),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     val progress = if (totalDuration > 0L) (currentPos.toFloat() / totalDuration.toFloat()).coerceIn(0f, 1f) else 0f
                     LinearProgressIndicator(
@@ -275,87 +308,160 @@ fun Media3VideoPlayerScreen(
                         trackColor = OeBoxPalette.SurfaceVariantDark
                     )
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = "${formatDuration(currentPos)} / ${formatDuration(totalDuration)}",
-                            style = MaterialTheme.typography.labelLarge,
-                            color = OeBoxPalette.TextPrimary
-                        )
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Button(
-                                onClick = {
+                    if (isTv) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "${formatDuration(currentPos)} / ${formatDuration(totalDuration)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OeBoxPalette.TextPrimary
+                            )
+                            PlayerTransportButtons(
+                                isPlaying = isPlaying,
+                                currentSpeed = currentSpeed,
+                                activeSubtitleIso = activeSubtitleIso,
+                                strings = strings,
+                                onRewind = {
                                     exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
                                     scheduleAutoHide()
                                 },
-                                modifier = Modifier.testTag("player_rewind_button")
-                            ) {
-                                Icon(Icons.Default.Replay10, contentDescription = "-10s")
-                            }
-
-                            Button(
-                                onClick = {
+                                onTogglePlayPause = {
                                     if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
                                     scheduleAutoHide()
                                 },
-                                modifier = Modifier.testTag("player_play_pause_button"),
-                                colors = ButtonDefaults.colors(
-                                    containerColor = OeBoxPalette.CyanPrimary,
-                                    contentColor = Color(0xFF041B29)
-                                )
-                            ) {
-                                Icon(
-                                    imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
-                                    contentDescription = "Play/Pause"
-                                )
-                            }
-
-                            Button(
-                                onClick = {
+                                onForward = {
                                     val dur = exoPlayer.duration.coerceAtLeast(0L)
                                     exoPlayer.seekTo((exoPlayer.currentPosition + 10_000L).coerceAtMost(dur))
                                     scheduleAutoHide()
                                 },
-                                modifier = Modifier.testTag("player_forward_button")
-                            ) {
-                                Icon(Icons.Default.Forward10, contentDescription = "+10s")
-                            }
-
-                            Button(
-                                onClick = {
+                                onCycleSpeed = {
                                     val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
                                     val next = speeds[(speeds.indexOf(currentSpeed) + 1) % speeds.size]
                                     currentSpeed = next
                                     exoPlayer.playbackParameters = PlaybackParameters(next)
                                     scheduleAutoHide()
                                 },
-                                modifier = Modifier.testTag("player_speed_button")
-                            ) {
-                                Icon(Icons.Default.Speed, contentDescription = strings.playerSpeed)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text("${currentSpeed}x")
-                            }
-
-                            Button(
-                                onClick = {
+                                onCycleSubtitles = {
                                     val langs = listOf("ar", "en", "fr", "off")
                                     activeSubtitleIso = langs[(langs.indexOf(activeSubtitleIso) + 1) % langs.size]
                                     scheduleAutoHide()
-                                },
-                                modifier = Modifier.testTag("player_subtitle_button")
+                                }
+                            )
+                        }
+                    } else {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            Text(
+                                text = "${formatDuration(currentPos)} / ${formatDuration(totalDuration)}",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = OeBoxPalette.TextPrimary,
+                                modifier = Modifier.align(Alignment.Start)
+                            )
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
-                                Icon(Icons.Default.Subtitles, contentDescription = strings.playerSubtitles)
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(activeSubtitleIso.uppercase())
+                                PlayerTransportButtons(
+                                    isPlaying = isPlaying,
+                                    currentSpeed = currentSpeed,
+                                    activeSubtitleIso = activeSubtitleIso,
+                                    strings = strings,
+                                    onRewind = {
+                                        exoPlayer.seekTo((exoPlayer.currentPosition - 10_000L).coerceAtLeast(0L))
+                                        scheduleAutoHide()
+                                    },
+                                    onTogglePlayPause = {
+                                        if (exoPlayer.isPlaying) exoPlayer.pause() else exoPlayer.play()
+                                        scheduleAutoHide()
+                                    },
+                                    onForward = {
+                                        val dur = exoPlayer.duration.coerceAtLeast(0L)
+                                        exoPlayer.seekTo((exoPlayer.currentPosition + 10_000L).coerceAtMost(dur))
+                                        scheduleAutoHide()
+                                    },
+                                    onCycleSpeed = {
+                                        val speeds = listOf(0.75f, 1.0f, 1.25f, 1.5f, 2.0f)
+                                        val next = speeds[(speeds.indexOf(currentSpeed) + 1) % speeds.size]
+                                        currentSpeed = next
+                                        exoPlayer.playbackParameters = PlaybackParameters(next)
+                                        scheduleAutoHide()
+                                    },
+                                    onCycleSubtitles = {
+                                        val langs = listOf("ar", "en", "fr", "off")
+                                        activeSubtitleIso = langs[(langs.indexOf(activeSubtitleIso) + 1) % langs.size]
+                                        scheduleAutoHide()
+                                    }
+                                )
                             }
                         }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun PlayerTransportButtons(
+    isPlaying: Boolean,
+    currentSpeed: Float,
+    activeSubtitleIso: String,
+    strings: TvStrings,
+    onRewind: () -> Unit,
+    onTogglePlayPause: () -> Unit,
+    onForward: () -> Unit,
+    onCycleSpeed: () -> Unit,
+    onCycleSubtitles: () -> Unit
+) {
+    Button(
+        onClick = onRewind,
+        modifier = Modifier.testTag("player_rewind_button")
+    ) {
+        Icon(Icons.Default.Replay10, contentDescription = "-10s")
+    }
+
+    Button(
+        onClick = onTogglePlayPause,
+        modifier = Modifier.testTag("player_play_pause_button"),
+        colors = ButtonDefaults.colors(
+            containerColor = OeBoxPalette.CyanPrimary,
+            contentColor = Color(0xFF041B29)
+        )
+    ) {
+        Icon(
+            imageVector = if (isPlaying) Icons.Default.Pause else Icons.Default.PlayArrow,
+            contentDescription = "Play/Pause"
+        )
+    }
+
+    Button(
+        onClick = onForward,
+        modifier = Modifier.testTag("player_forward_button")
+    ) {
+        Icon(Icons.Default.Forward10, contentDescription = "+10s")
+    }
+
+    Button(
+        onClick = onCycleSpeed,
+        modifier = Modifier.testTag("player_speed_button")
+    ) {
+        Icon(Icons.Default.Speed, contentDescription = strings.playerSpeed)
+        Spacer(modifier = Modifier.width(4.dp))
+        Text("${currentSpeed}x")
+    }
+
+    Button(
+        onClick = onCycleSubtitles,
+        modifier = Modifier.testTag("player_subtitle_button")
+    ) {
+        Icon(Icons.Default.Subtitles, contentDescription = strings.playerSubtitles)
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(activeSubtitleIso.uppercase())
     }
 }

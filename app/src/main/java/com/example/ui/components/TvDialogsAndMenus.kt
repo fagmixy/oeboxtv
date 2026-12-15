@@ -33,8 +33,10 @@ import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -68,6 +70,7 @@ import coil.compose.AsyncImage
 import com.example.data.model.CloudItem
 import com.example.data.model.MediaType
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 import java.util.Locale
 
@@ -116,8 +119,10 @@ fun TvFileCard(
     item: CloudItem,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoreClick: (() -> Unit)? = null
 ) {
+    val isTv = LocalIsTvMode.current
     val type = item.resolvedType
     Card(
         onClick = onClick,
@@ -210,23 +215,51 @@ fun TvFileCard(
                 }
             }
 
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = 12.dp,
+                        end = if (!isTv && onMoreClick != null) 4.dp else 12.dp,
+                        top = 10.dp,
+                        bottom = 10.dp
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(
-                    text = item.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    color = OeBoxPalette.TextPrimary,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    text = if (type == MediaType.FOLDER) "Folder" else "${type.name} • ${formatBytes(item.sizeBytes)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = OeBoxPalette.TextSecondary,
-                    maxLines = 1
-                )
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = item.name,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = OeBoxPalette.TextPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (type == MediaType.FOLDER) "Folder" else "${type.name} • ${formatBytes(item.sizeBytes)}",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = OeBoxPalette.TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                if (!isTv && onMoreClick != null) {
+                    IconButton(
+                        onClick = onMoreClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("file_more_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = item.name,
+                            tint = OeBoxPalette.TextSecondary
+                        )
+                    }
+                }
             }
         }
     }
@@ -237,8 +270,10 @@ fun TvFileListRow(
     item: CloudItem,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onMoreClick: (() -> Unit)? = null
 ) {
+    val isTv = LocalIsTvMode.current
     val type = item.resolvedType
     ListItem(
         selected = false,
@@ -279,12 +314,29 @@ fun TvFileListRow(
             )
         },
         trailingContent = {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 if (item.favorite) {
                     Icon(Icons.Default.Favorite, contentDescription = null, tint = OeBoxPalette.ErrorCoral)
                 }
                 if (item.offlineCached) {
                     Icon(Icons.Default.CloudDone, contentDescription = null, tint = OeBoxPalette.EmeraldTertiary)
+                }
+                if (!isTv && onMoreClick != null) {
+                    IconButton(
+                        onClick = onMoreClick,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("file_more_${item.id}")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.MoreVert,
+                            contentDescription = item.name,
+                            tint = OeBoxPalette.TextSecondary
+                        )
+                    }
                 }
             }
         }
@@ -305,11 +357,12 @@ fun ItemActionDialog(
     onToggleVault: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
             shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(min = 380.dp, max = 480.dp)
+            modifier = if (isTv) Modifier.widthIn(min = 380.dp, max = 480.dp) else Modifier.fillMaxWidth(0.95f).widthIn(max = 480.dp)
         ) {
             Column(
                 modifier = Modifier
@@ -415,12 +468,13 @@ fun TextInputTvDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     var text by remember(initialValue) { mutableStateOf(initialValue) }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
             shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(min = 420.dp, max = 540.dp)
+            modifier = if (isTv) Modifier.widthIn(min = 420.dp, max = 540.dp) else Modifier.fillMaxWidth(0.95f).widthIn(max = 540.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -470,13 +524,14 @@ fun AddMediaUrlDialog(
     onDismiss: () -> Unit,
     onConfirm: (title: String, url: String) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     var title by remember { mutableStateOf("") }
     var url by remember { mutableStateOf("") }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
             shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(min = 460.dp, max = 580.dp)
+            modifier = if (isTv) Modifier.widthIn(min = 460.dp, max = 580.dp) else Modifier.fillMaxWidth(0.95f).widthIn(max = 580.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -535,13 +590,14 @@ fun CreateSharedBoxDialog(
     onDismiss: () -> Unit,
     onConfirm: (title: String, desc: String) -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     var title by remember { mutableStateOf("") }
     var desc by remember { mutableStateOf("") }
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
             shape = RoundedCornerShape(20.dp),
-            modifier = Modifier.widthIn(min = 460.dp, max = 560.dp)
+            modifier = if (isTv) Modifier.widthIn(min = 460.dp, max = 560.dp) else Modifier.fillMaxWidth(0.95f).widthIn(max = 560.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),
@@ -599,11 +655,12 @@ fun ImageAndDocumentViewerDialog(
     strings: TvStrings,
     onDismiss: () -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark),
             shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.widthIn(min = 520.dp, max = 780.dp)
+            modifier = if (isTv) Modifier.widthIn(min = 520.dp, max = 780.dp) else Modifier.fillMaxWidth(0.95f).widthIn(max = 780.dp)
         ) {
             Column(
                 modifier = Modifier.padding(24.dp),

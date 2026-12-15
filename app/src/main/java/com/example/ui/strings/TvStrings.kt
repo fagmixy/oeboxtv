@@ -107,7 +107,12 @@ data class TvStrings(
     val playerSubtitles: String,
     val playerTrackInfo: String,
     val playerBack: String,
-    val savedToast: String
+    val savedToast: String,
+    val settingsDisplayMode: String,
+    val modeAuto: String,
+    val modeTv: String,
+    val modePhone: String,
+    val moreActions: String
 )
 
 fun tvStringsFor(languageCode: String): TvStrings {
@@ -219,7 +224,12 @@ fun tvStringsFor(languageCode: String): TvStrings {
             playerSubtitles = "Subtitles",
             playerTrackInfo = "Media3 Hardware Stream",
             playerBack = "Exit Player",
-            savedToast = "Saved to My Files"
+            savedToast = "Saved to My Files",
+            settingsDisplayMode = "Interface Mode (TV / Phone)",
+            modeAuto = "Auto (Device)",
+            modeTv = "Android TV",
+            modePhone = "Phone",
+            moreActions = "Options"
         )
     } else {
         TvStrings(
@@ -329,7 +339,12 @@ fun tvStringsFor(languageCode: String): TvStrings {
             playerSubtitles = "الترجمة",
             playerTrackInfo = "بث Media3 فائق السرعة",
             playerBack = "إغلاق المشغل",
-            savedToast = "تم الحفظ في ملفاتي"
+            savedToast = "تم الحفظ في ملفاتي",
+            settingsDisplayMode = "وضع الواجهة (تلفاز / هاتف)",
+            modeAuto = "تلقائي حسب الجهاز",
+            modeTv = "وضع التلفاز (TV)",
+            modePhone = "وضع الهاتف",
+            moreActions = "خيارات"
         )
     }
 }

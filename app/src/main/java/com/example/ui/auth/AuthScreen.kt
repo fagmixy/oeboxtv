@@ -16,9 +16,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Login
@@ -60,6 +63,7 @@ import androidx.tv.material3.SurfaceDefaults
 import androidx.tv.material3.Text
 import com.example.R
 import com.example.ui.strings.TvStrings
+import com.example.ui.theme.LocalIsTvMode
 import com.example.ui.theme.OeBoxPalette
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption
 import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption
@@ -197,6 +201,7 @@ fun AuthScreen(
     onToggleLanguage: () -> Unit,
     onAuthSuccess: () -> Unit
 ) {
+    val isTv = LocalIsTvMode.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
@@ -205,13 +210,34 @@ fun AuthScreen(
     val signInFocus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) {
-        signInFocus.requestFocus()
+        if (isTv) {
+            signInFocus.requestFocus()
+        }
         attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             onAuthSuccess = onAuthSuccess,
             onUnauthenticated = {},
             scope = scope
+        )
+    }
+
+    val startGoogleSignIn: () -> Unit = {
+        errorMessage = null
+        isLoading = true
+        onGoogleSignInClicked(
+            context = context,
+            credentialManager = credentialManager,
+            onAuthSuccess = {
+                isLoading = false
+                onAuthSuccess()
+            },
+            onAuthError = { msg ->
+                isLoading = false
+                errorMessage = msg
+            },
+            scope = scope,
+            onAuthCancelled = { isLoading = false }
         )
     }
 
@@ -232,203 +258,292 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
-                    Brush.horizontalGradient(
+                    Brush.verticalGradient(
                         colors = listOf(
-                            OeBoxPalette.ObsidianBg.copy(alpha = 0.96f),
-                            OeBoxPalette.ObsidianBg.copy(alpha = 0.72f)
+                            OeBoxPalette.ObsidianBg.copy(alpha = 0.88f),
+                            OeBoxPalette.ObsidianBg.copy(alpha = 0.96f)
                         )
                     )
                 )
         )
 
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 56.dp, vertical = 40.dp),
-            horizontalArrangement = Arrangement.spacedBy(48.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1.2f),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+        if (isTv) {
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 56.dp, vertical = 40.dp),
+                horizontalArrangement = Arrangement.spacedBy(48.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.CyanContainer.copy(alpha = 0.7f)),
-                    shape = RoundedCornerShape(24.dp)
+                Column(
+                    modifier = Modifier.weight(1.2f),
+                    verticalArrangement = Arrangement.spacedBy(20.dp)
                 ) {
+                    AdFreeBadge(strings.adFreeBadge)
+                    Text(
+                        text = strings.appTitle,
+                        style = MaterialTheme.typography.displayLarge,
+                        color = OeBoxPalette.TextPrimary
+                    )
+                    Text(
+                        text = strings.signInHeadline,
+                        style = MaterialTheme.typography.headlineMedium,
+                        color = OeBoxPalette.CyanPrimary
+                    )
+                    Text(
+                        text = strings.signInSubhead,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = OeBoxPalette.TextSecondary,
+                        modifier = Modifier.widthIn(max = 560.dp)
+                    )
+                    AuthErrorCard(errorMessage)
+
                     Row(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.VerifiedUser,
-                            contentDescription = null,
-                            tint = OeBoxPalette.CyanPrimary,
-                            modifier = Modifier.size(18.dp)
+                        GoogleSignInActionButton(
+                            strings = strings,
+                            isLoading = isLoading,
+                            onClick = startGoogleSignIn,
+                            modifier = Modifier
+                                .focusRequester(signInFocus)
+                                .testTag("google_sign_in_button")
                         )
-                        Text(
-                            text = strings.adFreeBadge,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = OeBoxPalette.CyanPrimary
-                        )
+                        LanguageToggleActionButton(strings = strings, onClick = onToggleLanguage)
                     }
                 }
 
+                AuthFeatureSummaryCard(
+                    strings = strings,
+                    iconSize = 140,
+                    modifier = Modifier.weight(0.8f)
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .safeDrawingPadding()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_art),
+                    contentDescription = strings.appTitle,
+                    modifier = Modifier
+                        .size(96.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                )
+                AdFreeBadge(strings.adFreeBadge)
                 Text(
                     text = strings.appTitle,
                     style = MaterialTheme.typography.displayLarge,
                     color = OeBoxPalette.TextPrimary
                 )
-
                 Text(
                     text = strings.signInHeadline,
                     style = MaterialTheme.typography.headlineMedium,
                     color = OeBoxPalette.CyanPrimary
                 )
-
                 Text(
                     text = strings.signInSubhead,
                     style = MaterialTheme.typography.bodyLarge,
-                    color = OeBoxPalette.TextSecondary,
-                    modifier = Modifier.widthIn(max = 560.dp)
+                    color = OeBoxPalette.TextSecondary
+                )
+                AuthErrorCard(errorMessage)
+
+                GoogleSignInActionButton(
+                    strings = strings,
+                    isLoading = isLoading,
+                    onClick = startGoogleSignIn,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(52.dp)
+                        .testTag("google_sign_in_button")
                 )
 
-                if (errorMessage != null) {
-                    Surface(
-                        colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.ErrorCoral.copy(alpha = 0.16f)),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text(
-                            text = errorMessage ?: "",
-                            color = OeBoxPalette.ErrorCoral,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
-                        )
-                    }
-                }
+                LanguageToggleActionButton(
+                    strings = strings,
+                    onClick = onToggleLanguage,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp)
+                )
 
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Button(
-                        onClick = {
-                            errorMessage = null
-                            isLoading = true
-                            onGoogleSignInClicked(
-                                context = context,
-                                credentialManager = credentialManager,
-                                onAuthSuccess = {
-                                    isLoading = false
-                                    onAuthSuccess()
-                                },
-                                onAuthError = { msg ->
-                                    isLoading = false
-                                    errorMessage = msg
-                                },
-                                scope = scope,
-                                onAuthCancelled = { isLoading = false }
-                            )
-                        },
-                        enabled = !isLoading,
-                        modifier = Modifier
-                            .focusRequester(signInFocus)
-                            .testTag("google_sign_in_button"),
-                        colors = ButtonDefaults.colors(
-                            containerColor = OeBoxPalette.CyanPrimary,
-                            contentColor = Color(0xFF041B29),
-                            focusedContainerColor = Color.White,
-                            focusedContentColor = Color(0xFF041B29)
-                        ),
-                        border = ButtonDefaults.border(
-                            focusedBorder = Border(BorderStroke(2.dp, OeBoxPalette.CyanPrimary))
-                        )
-                    ) {
-                        if (isLoading) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                                color = Color(0xFF041B29)
-                            )
-                            Spacer(modifier = Modifier.size(10.dp))
-                            Text(strings.signingIn)
-                        } else {
-                            Icon(
-                                imageVector = Icons.Default.Login,
-                                contentDescription = strings.signInButton,
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(modifier = Modifier.size(10.dp))
-                            Text(strings.signInButton)
-                        }
-                    }
-
-                    Button(
-                        onClick = onToggleLanguage,
-                        modifier = Modifier.testTag("auth_language_toggle"),
-                        colors = ButtonDefaults.colors(
-                            containerColor = OeBoxPalette.SurfaceVariantDark,
-                            contentColor = OeBoxPalette.TextPrimary,
-                            focusedContainerColor = OeBoxPalette.VioletSecondary,
-                            focusedContentColor = Color(0xFF1E1042)
-                        )
-                    ) {
-                        Text(if (strings.navHome == "ملفاتي") "English" else "العربية")
-                    }
-                }
+                AuthFeatureSummaryCard(
+                    strings = strings,
+                    iconSize = 72,
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
+        }
+    }
+}
 
-            Surface(
-                modifier = Modifier.weight(0.8f),
-                colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark.copy(alpha = 0.88f)),
-                shape = RoundedCornerShape(24.dp)
+@Composable
+private fun AdFreeBadge(text: String) {
+    Surface(
+        colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.CyanContainer.copy(alpha = 0.7f)),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.VerifiedUser,
+                contentDescription = null,
+                tint = OeBoxPalette.CyanPrimary,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelLarge,
+                color = OeBoxPalette.CyanPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthErrorCard(errorMessage: String?) {
+    if (errorMessage != null) {
+        Surface(
+            colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.ErrorCoral.copy(alpha = 0.16f)),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = errorMessage,
+                color = OeBoxPalette.ErrorCoral,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun GoogleSignInActionButton(
+    strings: TvStrings,
+    isLoading: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isLoading,
+        modifier = modifier,
+        colors = ButtonDefaults.colors(
+            containerColor = OeBoxPalette.CyanPrimary,
+            contentColor = Color(0xFF041B29),
+            focusedContainerColor = Color.White,
+            focusedContentColor = Color(0xFF041B29)
+        ),
+        border = ButtonDefaults.border(
+            focusedBorder = Border(BorderStroke(2.dp, OeBoxPalette.CyanPrimary))
+        )
+    ) {
+        if (isLoading) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(20.dp),
+                strokeWidth = 2.dp,
+                color = Color(0xFF041B29)
+            )
+            Spacer(modifier = Modifier.size(10.dp))
+            Text(strings.signingIn)
+        } else {
+            Icon(
+                imageVector = Icons.Default.Login,
+                contentDescription = strings.signInButton,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.size(10.dp))
+            Text(strings.signInButton)
+        }
+    }
+}
+
+@Composable
+private fun LanguageToggleActionButton(
+    strings: TvStrings,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.testTag("auth_language_toggle"),
+        colors = ButtonDefaults.colors(
+            containerColor = OeBoxPalette.SurfaceVariantDark,
+            contentColor = OeBoxPalette.TextPrimary,
+            focusedContainerColor = OeBoxPalette.VioletSecondary,
+            focusedContentColor = Color(0xFF1E1042)
+        )
+    ) {
+        Text(if (strings.navHome == "ملفاتي") "English" else "العربية")
+    }
+}
+
+@Composable
+private fun AuthFeatureSummaryCard(
+    strings: TvStrings,
+    iconSize: Int,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        colors = SurfaceDefaults.colors(containerColor = OeBoxPalette.SurfaceDark.copy(alpha = 0.88f)),
+        shape = RoundedCornerShape(24.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            if (iconSize >= 100) {
+                Image(
+                    painter = painterResource(id = R.drawable.ic_launcher_art),
+                    contentDescription = strings.appTitle,
+                    modifier = Modifier
+                        .size(iconSize.dp)
+                        .clip(RoundedCornerShape(28.dp))
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    modifier = Modifier.padding(28.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.ic_launcher_art),
-                        contentDescription = strings.appTitle,
-                        modifier = Modifier
-                            .size(140.dp)
-                            .clip(RoundedCornerShape(28.dp))
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PlayCircleFilled,
-                            contentDescription = null,
-                            tint = OeBoxPalette.CyanPrimary
-                        )
-                        Text(
-                            text = "Media3 4K / HLS / MP3",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = OeBoxPalette.TextPrimary
-                        )
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.CloudDone,
-                            contentDescription = null,
-                            tint = OeBoxPalette.EmeraldTertiary
-                        )
-                        Text(
-                            text = strings.settingsStorage,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = OeBoxPalette.TextSecondary
-                        )
-                    }
-                }
+                Icon(
+                    imageVector = Icons.Default.PlayCircleFilled,
+                    contentDescription = null,
+                    tint = OeBoxPalette.CyanPrimary
+                )
+                Text(
+                    text = "Media3 4K / HLS / MP3",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = OeBoxPalette.TextPrimary
+                )
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    imageVector = Icons.Default.CloudDone,
+                    contentDescription = null,
+                    tint = OeBoxPalette.EmeraldTertiary
+                )
+                Text(
+                    text = strings.settingsStorage,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = OeBoxPalette.TextSecondary
+                )
             }
         }
     }

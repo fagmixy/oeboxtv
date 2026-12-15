@@ -195,6 +195,10 @@ class OeBoxViewModel(
         viewModelScope.launch { preferences.setPlaybackSpeed(speed) }
     }
 
+    fun setInterfaceMode(mode: com.example.data.model.InterfaceMode) {
+        viewModelScope.launch { preferences.setInterfaceMode(mode) }
+    }
+
     fun createVaultPin(pin: String) {
         viewModelScope.launch {
             preferences.setVaultPin(pin)
