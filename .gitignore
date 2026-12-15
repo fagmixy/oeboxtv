@@ -1,8 +1,22 @@
-build/
+# Gradle & Build Outputs
 .gradle/
+build/
+app/build/
+.kotlin/
+.cxx/
+.build-outputs/
+*.apk
+*.aab
+*.ap_
+
+# IDE & Local Environment
 .idea/
+*.iml
 local.properties
-node_modules/
+captures/
+.DS_Store
+
+# Logs & Archives
 *.log
 *-debug.log
 *.zip
@@ -10,3 +24,6 @@ node_modules/
 *.7z
 *.mp4
 *.mkv
+
+# Dependencies (emulator / node tools)
+node_modules/
